@@ -75,9 +75,37 @@ Run them in order — 03 must run before 04 and 05 (it seeds the dataset and shi
 | `app/` | The reusable package the notebooks import (agent, tools, prompts, evaluators, trace reader, …) |
 | `data/` | Mock world, storage-rules knowledge base, golden test items |
 | `config.yaml` | Models, endpoints and names (no secrets) |
+| `app/router.py`, `app/server.py`, `app/chat_page.html` | The scaling demo: router + chat page, and the app server it starts twice |
 | `tests/check_setup.py` | One command that checks this laptop is ready |
 | `tests/run_evals.py` | The quality gate (thresholds in `tests/quality_threshold.json`) |
 | `.github/workflows/eval-gate.yml` | The same gate as a pull-request check, via `langfuse/experiment-action` |
+
+## Two apps, one conversation (scaling)
+
+Two copies of the assistant run side by side on your laptop and share one database, so a
+conversation started on one continues on the other. One command starts everything:
+
+```bash
+python -m app.router
+```
+
+(Windows without an activated environment: `.venv\Scripts\python -m app.router`.)
+It prints the three addresses and opens the chat page:
+
+| What | Address |
+| --- | --- |
+| Chat page and router | `http://127.0.0.1:8100` |
+| App copy `app-1` | `http://127.0.0.1:8101` |
+| App copy `app-2` | `http://127.0.0.1:8102` |
+
+On the page, each new message goes to the other copy than the one before (or pin one copy),
+you can stop and start a copy, and you see which copy answered each message, the request log
+and every saved checkpoint. Press `Ctrl+C` in the terminal to stop everything.
+
+- **A port is already in use?** Change it under `scale_demo` in `config.yaml` and start again.
+- **Start fresh?** Delete `data/ops_state.sqlite*` (the shared database) while nothing is running.
+- **Run the pieces yourself:** `python -m app.router --no-spawn`, and in two more terminals
+  `python -m app.server --name app-1` and `python -m app.server --name app-2`.
 
 ## The quality gate
 

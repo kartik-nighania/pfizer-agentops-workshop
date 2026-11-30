@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vaccine Operations Assistant · two apps, one conversation</title>
+<style>
+  :root { --ink:#0f1f47; --body:#33415c; --mute:#7f8798; --line:#dfe4ee; --bg:#f3f5f9; --card:#fff;
+          --c0:#2D7FF9; --t0:#e6effe; --c1:#12a594; --t1:#def5f1; --c2:#7A5BF0; --t2:#ebe7fc;
+          --ok:#17A673; --bad:#E5484D; --db:#c2410c; --dbt:#feeadb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:var(--body); background:var(--bg); }
+  button, select, textarea { font:inherit; }
+  button { cursor:pointer; }
+  button:disabled { cursor:default; opacity:.5; }
+  :focus-visible { outline:2px solid var(--c0); outline-offset:2px; }
+  .i0 { --col:var(--c0); --tint:var(--t0); } .i1 { --col:var(--c1); --tint:var(--t1); } .i2 { --col:var(--c2); --tint:var(--t2); }
+
+  header { background:var(--card); border-bottom:1px solid var(--line); padding:12px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; color:var(--ink); }
+  header .sub { color:var(--mute); font-size:13px; flex:1; min-width:200px; }
+  header label { font-size:12px; color:var(--mute); display:flex; flex-direction:column; gap:2px; }
+  header select { padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  .chip { font:12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:6px 10px; color:var(--ink); }
+  .ghost { border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 12px; color:var(--body); font-size:13px; }
+  .ghost:hover:not(:disabled) { border-color:var(--ink); color:var(--ink); }
+
+  .wrap { max-width:1440px; margin:0 auto; padding:16px 24px 24px; display:grid; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; }
+  .label { font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); font-weight:600; }
+
+  /* ── the request path ── */
+  #map { padding:14px 18px 16px; }
+  #maphead { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:12px; }
+  #mode { display:flex; gap:6px; flex-wrap:wrap; margin-left:auto; }
+  #mode button { border:1px solid var(--line); background:#fff; border-radius:18px; padding:5px 13px; font-size:13px; color:var(--body); }
+  #mode button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:#fff; font-weight:600; }
+  #path { display:grid; grid-template-columns:minmax(120px,.7fr) 46px minmax(140px,.8fr) 46px minmax(260px,2fr) 46px minmax(170px,1fr); align-items:center; }
+  .node { border:1.5px solid var(--line); border-radius:12px; padding:10px 12px; background:#fff; }
+  .node b { color:var(--ink); display:block; }
+  .node small { color:var(--mute); font-size:12px; display:block; overflow-wrap:anywhere; }
+  .arrow { height:2px; background:var(--line); position:relative; margin:0 4px; }
+  .arrow::after { content:""; position:absolute; right:-1px; top:-4px; border-left:7px solid var(--line); border-top:5px solid transparent; border-bottom:5px solid transparent; }
+  .arrow.live { background:var(--ink); } .arrow.live::after { border-left-color:var(--ink); }
+  #apps { display:grid; gap:8px; }
+  .app { border:1.5px solid var(--line); border-left:5px solid var(--col); border-radius:12px; padding:9px 12px; display:grid; grid-template-columns:auto 1fr auto; gap:2px 10px; align-items:center; background:#fff; transition:box-shadow .2s, background .2s; }
+  .app.down { border-left-color:var(--line); background:#fafbfc; }
+  .app.next { box-shadow:0 0 0 2px var(--col); }
+  .app.busy { background:var(--tint); animation:pulse 1.1s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow:0 0 0 5px var(--tint); } }
+  @media (prefers-reduced-motion: reduce) { .app.busy { animation:none; } }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--bad); }
+  .dot.up { background:var(--ok); }
+  .app .nm { font-weight:700; color:var(--ink); }
+  .app .nm small { font-weight:400; color:var(--mute); margin-left:6px; font-size:12px; }
+  .app .info { grid-column:2; font-size:12px; color:var(--mute); }
+  .app .acts { grid-row:1 / span 2; grid-column:3; display:flex; gap:6px; align-items:center; }
+  .tag { font-size:11px; font-weight:700; letter-spacing:.04em; padding:2px 8px; border-radius:10px; background:var(--tint); color:var(--col); white-space:nowrap; }
+  .tag.plain { background:var(--bg); color:var(--mute); }
+  #dbnode { border-color:#f7b182; background:#fffaf6; }
+  #dbnode b { color:var(--db); }
+  #explain { margin:12px 0 0; font-size:13.5px; color:var(--body); }
+  #explain strong { color:var(--ink); }
+
+  /* ── chat + side ── */
+  #cols { display:grid; grid-template-columns:minmax(0,1fr) 400px; gap:16px; align-items:start; }
+  @media (max-width:1040px) { #cols { grid-template-columns:1fr; } #path { grid-template-columns:1fr; gap:8px; } .arrow { display:none; } }
+  #chat { display:flex; flex-direction:column; height:calc(100vh - 362px); min-height:440px; }
+  #log { flex:1; overflow:auto; padding:18px; }
+  .empty { color:var(--mute); text-align:center; margin:50px auto 0; max-width:420px; }
+  .turn { margin-bottom:20px; }
+  .q { margin-left:auto; max-width:76%; width:fit-content; background:var(--ink); color:#fff; padding:9px 14px; border-radius:14px 14px 4px 14px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .who { margin-top:10px; font-size:12.5px; color:var(--mute); display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .a { max-width:88%; margin-top:5px; background:#fff; border:1px solid var(--line); border-left:4px solid var(--col, var(--mute)); padding:10px 14px; border-radius:4px 14px 14px 14px; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink); }
+  .a.err { --col:var(--bad); color:var(--bad); }
+  .a.wait { color:var(--mute); font-style:italic; }
+  a { color:var(--c0); }
+  #compose { border-top:1px solid var(--line); padding:12px 14px; }
+  #nextline { font-size:12.5px; color:var(--mute); margin-bottom:8px; }
+  #chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  #chips button { font-size:12.5px; border:1px solid var(--line); background:#fff; color:var(--body); padding:4px 10px; border-radius:14px; }
+  #chips button:hover:not(:disabled) { border-color:var(--c0); color:var(--c0); }
+  #row { display:flex; gap:8px; }
+  textarea { flex:1; resize:none; border:1px solid var(--line); border-radius:10px; padding:10px 12px; height:46px; color:var(--ink); }
+  #send { font-weight:600; background:var(--c0); color:#fff; border:0; border-radius:10px; padding:0 20px; }
+
+  #side { display:grid; gap:16px; }
+  .pad { padding:14px 16px; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; margin-top:8px; }
+  th { text-align:left; color:var(--mute); font-weight:600; padding:4px 6px; border-bottom:1px solid var(--line); }
+  td { padding:6px; border-bottom:1px solid #eef1f6; vertical-align:top; }
+  td.n { color:var(--mute); width:22px; }
+  .scroll { max-height:250px; overflow:auto; }
+  #cps button { display:flex; width:100%; gap:8px; text-align:left; border:0; background:none; padding:5px 6px; border-radius:6px; color:var(--body); font-size:12.5px; }
+  #cps button:hover, #cps button[aria-pressed="true"] { background:var(--bg); }
+  #cps .st { width:38px; color:var(--mute); flex:none; }
+  #cpview { font-size:12.5px; margin-top:8px; border-top:1px solid var(--line); padding-top:8px; max-height:240px; overflow:auto; }
+  #cpview div { padding:3px 0; overflow-wrap:anywhere; }
+  code { font:12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:var(--ink); }
+  .hint { font-size:12.5px; color:var(--mute); margin:6px 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Vaccine Operations Assistant</h1>
+  <span class="sub">Two copies of the app, one shared database, one conversation</span>
+  <label>Coordinator <select id="coord"></select></label>
+  <label>Conversation <span class="chip" id="tid"></span></label>
+  <button class="ghost" id="new">New conversation</button>
+</header>
+
+<div class="wrap">
+  <section class="card" id="map" aria-label="Where requests go">
+    <div id="maphead">
+      <span class="label">Where the next message goes</span>
+      <div id="mode" role="group" aria-label="Routing"></div>
+    </div>
+    <div id="path">
+      <div class="node"><b>You</b><small>this browser</small></div>
+      <div class="arrow" id="ar1"></div>
+      <div class="node"><b>Router</b><small id="routeraddr"></small></div>
+      <div class="arrow" id="ar2"></div>
+      <div id="apps"></div>
+      <div class="arrow" id="ar3"></div>
+      <div class="node" id="dbnode"><b>Shared database</b><small><span id="nmsg">0</span> messages saved · <span id="ncp">0</span> checkpoints</small><small id="dbfile"></small></div>
+    </div>
+    <p id="explain"></p>
+  </section>
+
+  <div id="cols">
+    <section class="card" id="chat" aria-label="Conversation">
+      <div id="log" aria-live="polite"></div>
+      <div id="compose">
+        <div id="nextline"></div>
+        <div id="chips"></div>
+        <div id="row">
+          <textarea id="msg" placeholder="Type a message, or pick a suggestion above…" aria-label="Message"></textarea>
+          <button id="send">Send</button>
+        </div>
+      </div>
+    </section>
+
+    <aside id="side">
+      <div class="card pad">
+        <span class="label">Request log · which copy answered</span>
+        <div class="scroll"><table><thead><tr><th>#</th><th>Time</th><th>Answered by</th><th>Route</th><th>Took</th></tr></thead><tbody id="reqs"></tbody></table></div>
+        <p class="hint">Read back from the shared database by <code id="readby">–</code>.</p>
+      </div>
+      <div class="card pad">
+        <span class="label">Saved checkpoints · newest first</span>
+        <p class="hint">The graph saves its state after every step. Click one to see the conversation as it was then.</p>
+        <div class="scroll" id="cps"></div>
+        <div id="cpview" hidden></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const CHIPS = ["How many doses are on my shipment, and is it on time?", "Show me its temperature log.",
+               "Raise a deviation: one carton arrived with a torn seal and wet labels.",
+               "What is the status of the report you just raised?", "What did I ask you first?"];
+const EMPTY = "Ask something below. Each new message goes to the other copy of the app, and the conversation still continues, because both copies read it from the shared database.";
+let mode = "alternate", instances = [], managed = false, busy = false, lastBy = null, sendingTo = null, turnCount = 0;
+let threadId = localStorage.getItem("vaxops-thread") || newId();
+function newId() { const id = "T-" + Math.random().toString(36).slice(2, 8); localStorage.setItem("vaxops-thread", id); return id; }
+const idx = name => Math.max(0, instances.findIndex(i => i.name === name)) % 3;
+function el(tag, cl, text) { const e = document.createElement(tag); if (cl) e.className = cl; if (text != null) e.textContent = text; return e; }
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.detail || r.statusText);
+  return body;
+}
+
+// Which copy gets the next message: the one that did NOT answer last time, unless you pinned one.
+function nextTarget() {
+  const up = instances.filter(i => i.up).map(i => i.name);
+  if (mode !== "alternate") return up.includes(mode) ? mode : null;
+  if (!up.length) return null;
+  const others = up.filter(n => n !== lastBy);
+  return (others.length ? others : up)[0];
+}
+
+function drawMode() {
+  const box = $("mode"); box.textContent = "";
+  for (const [key, text] of [["alternate", "Alternate between copies"], ...instances.map(i => [i.name, "Always " + i.name])]) {
+    const b = el("button", "", text); b.setAttribute("aria-pressed", key === mode);
+    const inst = instances.find(i => i.name === key); if (inst && !inst.up) b.disabled = true;
+    b.onclick = () => { mode = key; draw(); };
+    box.append(b);
+  }
+}
+
+function drawApps() {
+  const box = $("apps"); box.textContent = ""; const next = nextTarget();
+  for (const i of instances) {
+    const live = sendingTo === i.name;
+    const card = el("div", "app i" + idx(i.name) + (i.up ? "" : " down") + (!busy && next === i.name ? " next" : "") + (live ? " busy" : ""));
+    card.append(el("span", "dot" + (i.up ? " up" : "")));
+    const nm = el("div", "nm", i.name); nm.append(el("small", "", "127.0.0.1:" + i.port)); card.append(nm);
+    const acts = el("div", "acts");
+    if (live) acts.append(el("span", "tag", "WORKING…"));
+    else if (!busy && next === i.name) acts.append(el("span", "tag", "NEXT MESSAGE"));
+    else if (lastBy === i.name && i.up) acts.append(el("span", "tag plain", "answered last"));
+    if (i.can_control) {
+      const b = el("button", "ghost", i.up ? "Stop" : "Start"); b.disabled = busy;
+      b.setAttribute("aria-label", (i.up ? "Stop " : "Start ") + i.name);
+      b.onclick = async () => { b.disabled = true; b.textContent = i.up ? "Stopping…" : "Starting…";
+        try { await api("/api/instances/" + i.name + "/" + (i.up ? "stop" : "start"), {method: "POST"}); } catch (e) { note(e.message); }
+        await refreshStatus(); };
+      acts.append(b);
+    }
+    card.append(acts);
+    card.append(el("div", "info", i.up ? i.health.requests_served + (i.health.requests_served === 1 ? " request" : " requests") + " answered since it started · process " + i.health.pid : "stopped — nothing is lost, the conversation lives in the database"));
+    box.append(card);
+  }
+}
+
+function drawExplain() {
+  const up = instances.filter(i => i.up).length, next = nextTarget(), p = $("explain"); p.textContent = "";
+  const say = (...parts) => parts.forEach(t => p.append(typeof t === "string" ? document.createTextNode(t) : t));
+  const strong = t => el("strong", "", t);
+  if (busy) say(strong(sendingTo), " is loading the conversation from the shared database and answering…");
+  else if (!up) say(strong("No copy is running."), " Start one above — the conversation is still in the database.");
+  else if (!next) say(strong(mode), " is stopped. Choose another option on the right, or start it again.");
+  else if (mode !== "alternate") say("Every message goes to ", strong(next), ". Switch back to alternating to see the conversation hop between copies.");
+  else if (up === 1) say("Only ", strong(next), " is running, so it takes every message — and still knows the whole conversation.");
+  else if (lastBy) say(strong(lastBy), " answered last, so the next message goes to ", strong(next), ". It has never seen this conversation in memory — it reads it from the database.");
+  else say("The first message goes to ", strong(next), ". After that, each message goes to the other copy.");
+  $("nextline").textContent = busy ? "Waiting for " + sendingTo + "…" : next ? "Next message goes to " + next + "." : "No copy available for the next message.";
+  $("send").disabled = busy || !next;
+  document.querySelectorAll("#chips button").forEach(b => b.disabled = busy || !next);
+  for (const a of ["ar1", "ar2", "ar3"]) $(a).classList.toggle("live", busy);
+}
+function draw() { drawMode(); drawApps(); drawExplain(); }
+
+function bubble(t) {
+  const turn = el("div", "turn"); turn.append(el("div", "q", t.question));
+  if (t.error) { turn.append(el("div", "who", "Not delivered")); turn.append(el("div", "a err", t.error)); return turn; }
+  const c = "i" + idx(t.instance), who = el("div", "who " + c);
+  who.append(el("span", "tag", t.instance + (t.answer == null ? " is working…" : " answered")));
+  if (t.answer != null) {
+    const route = Array.isArray(t.route) ? t.route.join(" → ") : t.route;
+    who.append(el("span", "", route ? "route: " + route : "answered from the conversation"));
+    if (t.latency_s) who.append(el("span", "", t.latency_s + " s"));
+    if (t.trace_url) { const a = el("a", "", "open trace"); a.href = t.trace_url; a.target = "_blank"; a.rel = "noopener"; who.append(a); }
+  }
+  turn.append(who);
+  const a = el("div", "a " + c + (t.answer == null ? " wait" : ""));
+  if (t.answer == null) a.textContent = "Loading the conversation from the database and thinking…";
+  else rich(a, t.answer);
+  turn.append(a);
+  return turn;
+}
+// **bold** from the model becomes real bold; everything else stays plain text (never HTML).
+function rich(node, text) {
+  String(text).split("**").forEach((part, n) => node.append(n % 2 ? el("strong", "", part) : document.createTextNode(part)));
+}
+function note(text) { const log = $("log"); log.append(bubble({question: "(control)", error: text})); log.scrollTop = log.scrollHeight; }
+
+async function refreshStatus() {
+  try {
+    const s = await api("/api/status"); instances = s.instances; managed = s.managed;
+    if (mode !== "alternate" && !instances.find(i => i.name === mode)) mode = "alternate";
+    $("routeraddr").textContent = location.host; $("dbfile").textContent = s.state_db;
+    if (!$("coord").options.length) {
+      for (const c of s.coordinators) { const o = el("option", "", c.id + " · " + c.name); o.value = c.id; $("coord").append(o); }
+      $("coord").value = localStorage.getItem("vaxops-coord") || s.coordinators[0].id;
+    }
+    draw();
+  } catch (e) { /* router restarting */ }
+}
+
+async function loadThread() {
+  $("tid").textContent = threadId;
+  try {
+    const t = await api("/api/threads/" + encodeURIComponent(threadId));
+    const log = $("log"); log.textContent = "";
+    if (!t.turns.length) log.append(el("p", "empty", EMPTY));
+    t.turns.forEach(x => log.append(bubble(x))); log.scrollTop = log.scrollHeight;
+    turnCount = t.turns.length; lastBy = turnCount ? t.turns[turnCount - 1].instance : null;
+    $("nmsg").textContent = t.messages_in_checkpoint; $("readby").textContent = t.read_by;
+    const rows = $("reqs"); rows.textContent = "";
+    t.turns.forEach((x, n) => {
+      const tr = el("tr"); tr.append(el("td", "n", String(n + 1)));
+      tr.append(el("td", "", new Date(x.at).toLocaleTimeString()));
+      const td = el("td", "i" + idx(x.instance)); td.append(el("span", "tag", x.instance)); tr.append(td);
+      tr.append(el("td", "", x.route || "direct reply")); tr.append(el("td", "", x.latency_s + " s")); rows.prepend(tr);
+    });
+    if (!t.turns.length) { const tr = el("tr"); const td = el("td", "", "No requests yet."); td.colSpan = 5; tr.append(td); rows.append(tr); }
+    const c = await api("/api/threads/" + encodeURIComponent(threadId) + "/checkpoints");
+    $("ncp").textContent = c.checkpoints.length;
+    const box = $("cps"); box.textContent = ""; $("cpview").hidden = true;
+    for (const cp of c.checkpoints) {
+      const b = el("button"); b.append(el("span", "st", "#" + cp.step));
+      b.append(el("span", "", cp.messages + " messages · next step: " + (cp.next.join(", ") || "none (turn finished)")));
+      b.onclick = () => { box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); showCheckpoint(cp.checkpoint_id); };
+      box.append(b);
+    }
+  } catch (e) { $("readby").textContent = "no copy running"; }
+  draw();
+}
+
+async function showCheckpoint(id) {
+  const v = $("cpview"); v.hidden = false; v.textContent = "Loading…";
+  try {
+    const s = await api("/api/threads/" + encodeURIComponent(threadId) + "/checkpoints/" + id);
+    v.textContent = "";
+    v.append(el("div", "", "The conversation as it was at step #" + s.step + ": " + s.state_messages.length + " messages (read by " + s.read_by + ")"));
+    for (const m of s.state_messages) {
+      const d = el("div"); d.append(el("code", "", (m.name || m.type) + (m.tool_calls.length ? " → " + m.tool_calls.join(", ") : "") + ": "));
+      d.append(document.createTextNode(m.content.slice(0, 170))); v.append(d);
+    }
+  } catch (e) { v.textContent = e.message; }
+}
+
+async function send(text) {
+  text = (text || $("msg").value).trim(); const to = nextTarget();
+  if (!text || busy || !to) return;
+  busy = true; sendingTo = to; $("msg").value = "";
+  const log = $("log"); const empty = log.querySelector(".empty"); if (empty) empty.remove();
+  const pending = bubble({question: text, instance: to}); log.append(pending); log.scrollTop = log.scrollHeight; draw();
+  let failed = null;
+  try {
+    await api("/api/chat", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({thread_id: threadId, coordinator_id: $("coord").value, message: text, target: to})});
+  } catch (e) { failed = e.message; }
+  busy = false; sendingTo = null;
+  await refreshStatus(); await loadThread();
+  if (failed) note(failed + " — your message was: " + text);
+  $("msg").focus();
+}
+
+for (const c of CHIPS) { const b = el("button", "", c); b.onclick = () => send(c); $("chips").append(b); }
+$("send").onclick = () => send();
+$("msg").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+$("coord").onchange = () => localStorage.setItem("vaxops-coord", $("coord").value);
+$("new").onclick = () => { if (busy) return; threadId = newId(); lastBy = null; loadThread(); };
+refreshStatus().then(loadThread);
+setInterval(() => { if (!busy) refreshStatus(); }, 3000);
+</script>
+</body>
+</html>

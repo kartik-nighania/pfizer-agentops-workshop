@@ -12,3 +12,16 @@ candidates_dataset_name: vaxops-golden-candidates   # where production failures 
 experiment_concurrency: 4
 ingestion_wait_s: 25        # Langfuse needs ~15–30s before new data is queryable
 traffic_sessions: 24        # default for generate_fake_traffic (override with --sessions)
+
+# ── Scaling module: two local copies of the app behind a small router ────────────────────────
+# Start everything with:  python -m app.router      then open http://127.0.0.1:<router_port>
+# If a port is already taken on your laptop, change it here and start again.
+scale_demo:
+  host: 127.0.0.1            # this laptop only — no firewall prompt, nothing exposed on the network
+  router_port: 8100          # the page you open in the browser (the router + chat page)
+  instances:                 # one line per copy of the app; add a third line to scale out
+    - {name: app-1, port: 8101}
+    - {name: app-2, port: 8102}
+  state_db: data/ops_state.sqlite   # the ONE shared database: conversation checkpoints, deviation reports, turn log
+  request_timeout_s: 180     # how long the router waits for one answer from an app copy
+  startup_timeout_s: 90      # how long the router waits for an app copy to report healthy

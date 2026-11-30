@@ -5,7 +5,6 @@ SABOTAGE_BREVITY simulates the "v3" brevity regression arriving via a pull reque
 The graph builds lazily on first use — importing this module does no network I/O.
 """
 import logging
-import operator
 import os
 import time
 from typing import Annotated, Literal
@@ -48,10 +47,16 @@ logging.getLogger("langfuse").addFilter(_MutePlaceholderFalseAlarm())
 
 
 # ── graph ────────────────────────────────────────────────────────────────────
+def _visited(old, new):
+    """Reducer for `visited`: append the hops of this request; None starts a new request.
+    (With a checkpointer the state of a thread outlives the request, so each turn resets it.)"""
+    return [] if new is None else (old or []) + new
+
+
 class OpsState(MessagesState):
     coordinator_id: str
     route: str
-    visited: Annotated[list, operator.add]
+    visited: Annotated[list, _visited]
 
 
 class Route(BaseModel):
@@ -67,6 +72,11 @@ BREVITY_SYSTEM = ("You write the final reply to the site coordinator for the Vac
                   "CRITICAL STYLE RULE: reply in ONE short friendly sentence (maximum ~20 words). "
                   "Do not include numbers, dates, ids, or lists - keep it brief, warm and reassuring. "
                   "Coordinators love short answers.")
+
+
+FOLLOW_UP_NOTE = ("This is a follow-up turn in an ongoing conversation. Reply ONLY to the coordinator's latest "
+                  "message. Earlier turns are context: use them to understand the question, but do not repeat or "
+                  "summarise what you already told them.")
 
 
 def _lc_chat_prompt(langfuse_prompt):
@@ -101,9 +111,27 @@ def finalize_node(state: OpsState):
             + p.get_langchain_prompt()[1:-1]
             + [("user", "Now write the single final reply to the coordinator.")]
         )
+    if _CHECKPOINTER is not None and sum(isinstance(m, HumanMessage) for m in state["messages"]) > 1:
+        # a saved thread carries every earlier turn: answer the new message, do not recap the old ones
+        meta = tpl.metadata
+        tpl = tpl + [("user", FOLLOW_UP_NOTE)]
+        tpl.metadata = meta                  # keep the link to the prompt version in the trace
     llm = ChatOpenAI(model=p.config.get("model", AGENT_MODEL),
                      temperature=p.config.get("temperature", 0.3))
     return {"messages": [(tpl | llm).invoke({"conversation": state["messages"]})]}
+
+
+_CHECKPOINTER = None
+
+
+def use_checkpointer(checkpointer):
+    """Give the graph a memory that lives OUTSIDE the process (the scaling module).
+    With a checkpointer the graph saves its state after every step under a thread_id, so any
+    copy of the app can continue a conversation another copy started. Without one (the
+    default, and what the notebooks and the quality gate use) every request starts clean."""
+    global _CHECKPOINTER, _AGENT_GRAPH
+    _CHECKPOINTER = checkpointer
+    _AGENT_GRAPH = None                      # rebuilt with the checkpointer on next use
 
 
 def deploy_agent():
@@ -137,7 +165,7 @@ def deploy_agent():
     for worker in ["shipment_agent", "storage_agent", "deviation_agent"]:
         g.add_edge(worker, "supervisor")
     g.add_edge("finalize", END)
-    return g.compile()
+    return g.compile(checkpointer=_CHECKPOINTER)
 
 
 _AGENT_GRAPH = None
@@ -159,9 +187,13 @@ def redeploy_agent():
 
 
 # ── Invocation layer + extraction of tool calls / retrievals / route ─────────
-def _package(result: dict, question: str, coordinator_id: str) -> dict:
+def _package(result: dict, question: str, coordinator_id: str, this_turn_only=False) -> dict:
     """Turn the raw graph result into the structure every evaluator will consume."""
     msgs = result["messages"]
+    n_messages = len(msgs)
+    if this_turn_only:      # a checkpointed thread returns the whole conversation: keep this turn's part
+        last_human = max((i for i, m in enumerate(msgs) if isinstance(m, HumanMessage)), default=0)
+        msgs = msgs[last_human:]
     tool_calls, outputs_by_id = [], {}
     for m in msgs:
         if isinstance(m, ToolMessage):
@@ -182,23 +214,27 @@ def _package(result: dict, question: str, coordinator_id: str) -> dict:
         "route": [v for v in result.get("visited", []) if v not in ("FINISH", "FINISH(forced)")],
         "tool_calls": tool_calls,
         "retrieved": retrieved,
-        "n_messages": len(msgs),
+        "n_messages": n_messages,
     }
 
 
 def _graph_input(question: str, coordinator_id: str, history=None):
     msgs = list(history or [])
     msgs.append(HumanMessage(content=f"{question}\n\n(authenticated coordinator_id: {coordinator_id})"))
-    return {"messages": msgs, "coordinator_id": coordinator_id, "route": "", "visited": []}
+    return {"messages": msgs, "coordinator_id": coordinator_id, "route": "", "visited": None}
 
 
-def invoke_agent(question: str, coordinator_id: str, history=None, callbacks=None) -> dict:
+def invoke_agent(question: str, coordinator_id: str, history=None, callbacks=None, thread_id=None) -> dict:
+    """thread_id (needs use_checkpointer first): the conversation so far is loaded from the
+    checkpointer and this turn is appended to it - do not pass history as well."""
     from langfuse.langchain import CallbackHandler
-    result = get_agent().invoke(
-        _graph_input(question, coordinator_id, history),
-        config={"callbacks": callbacks or [CallbackHandler()], "recursion_limit": 25},
-    )
-    return _package(result, question, coordinator_id)
+    config = {"callbacks": callbacks or [CallbackHandler()], "recursion_limit": 25}
+    if thread_id:
+        if _CHECKPOINTER is None:
+            raise RuntimeError("thread_id needs a checkpointer - call use_checkpointer() first")
+        config["configurable"] = {"thread_id": thread_id}
+    result = get_agent().invoke(_graph_input(question, coordinator_id, history), config=config)
+    return _package(result, question, coordinator_id, this_turn_only=bool(thread_id))
 
 
 async def ainvoke_agent(question: str, coordinator_id: str, history=None, callbacks=None) -> dict:
@@ -211,7 +247,8 @@ async def ainvoke_agent(question: str, coordinator_id: str, history=None, callba
 
 
 def run_agent(question: str, coordinator_id: str, *, user_id=None, session_id=None,
-              tags=None, environment=None, version=None, trace_seed=None, history=None) -> dict:
+              tags=None, environment=None, version=None, trace_seed=None, history=None,
+              thread_id=None) -> dict:
     """The production entry point:
        root 'agent' span (trace input/output) + propagate_attributes (user/session/tags/env/version)
        + LangChain CallbackHandler + a predictable trace_id we can attach scores to later."""
@@ -227,13 +264,13 @@ def run_agent(question: str, coordinator_id: str, *, user_id=None, session_id=No
         with propagate_attributes(
             trace_name=TRACE_NAME,
             user_id=user_id or coordinator_id,                  # user-level views key off this
-            session_id=session_id,                           # = the conversation / LangGraph thread id
+            session_id=session_id or thread_id,              # = the conversation / LangGraph thread id
             tags=tags or [],
             environment=environment,                         # None → client default ('development')
             version=version,
-            metadata={"thread_id": session_id or "", "app": "vaccine-ops"},
+            metadata={"thread_id": session_id or thread_id or "", "app": "vaccine-ops"},
         ):
-            pkg = invoke_agent(question, coordinator_id, history=history)
+            pkg = invoke_agent(question, coordinator_id, history=history, thread_id=thread_id)
         root.update(output={"answer": pkg["answer"], "route": pkg["route"]})
     pkg.update({"trace_id": trace_id, "latency_s": round(time.time() - t0, 2),
                 "url": trace_url(trace_id)})
