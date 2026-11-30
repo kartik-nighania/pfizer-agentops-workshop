@@ -1,0 +1,289 @@
+{
+  "COORDINATORS": {
+    "COORD-1001": {
+      "name": "Ananya Sharma",
+      "site": "Mumbai Central Hub",
+      "phone": "+91-9820011223",
+      "email": "ananya.sharma@example.com",
+      "employee_id": "EMP-48213",
+      "shipments": [
+        "SHP-2025-0114"
+      ]
+    },
+    "COORD-1002": {
+      "name": "Rohit Verma",
+      "site": "Pune District Store",
+      "phone": "+91-9987044556",
+      "email": "rohit.verma@example.com",
+      "employee_id": "EMP-51907",
+      "shipments": [
+        "SHP-2025-0127"
+      ]
+    },
+    "COORD-1003": {
+      "name": "Priya Nair",
+      "site": "Kochi Regional Hub",
+      "phone": "+91-9811077889",
+      "email": "priya.nair@example.com",
+      "employee_id": "EMP-37754",
+      "shipments": [
+        "SHP-2025-0131",
+        "SHP-2025-0132"
+      ]
+    },
+    "COORD-1004": {
+      "name": "Imran Qureshi",
+      "site": "Lucknow Cold Store",
+      "phone": "+91-9930166778",
+      "email": "imran.q@example.com",
+      "employee_id": "EMP-62218",
+      "shipments": [
+        "SHP-2025-0140"
+      ]
+    },
+    "COORD-1005": {
+      "name": "Sneha Kulkarni",
+      "site": "Nagpur Hub",
+      "phone": "+91-9822233445",
+      "email": "sneha.k@example.com",
+      "employee_id": "EMP-44086",
+      "shipments": [
+        "SHP-2025-0146"
+      ]
+    },
+    "COORD-1006": {
+      "name": "Devang Patel",
+      "site": "Ahmedabad Depot",
+      "phone": "+91-9877700112",
+      "email": "devang.p@example.com",
+      "employee_id": "EMP-29931",
+      "shipments": [
+        "SHP-2025-0098"
+      ]
+    }
+  },
+  "SHIPMENTS": {
+    "SHP-2025-0114": {
+      "coordinator_id": "COORD-1001",
+      "product": "Comirnaty (mRNA COVID-19)",
+      "origin_site": "Puurs (BE)",
+      "destination_city": "Mumbai",
+      "carrier": "PolarExpress Logistics",
+      "dispatch_date": "2026-07-18",
+      "eta": "2026-07-21",
+      "planned_transit_hours": 62,
+      "doses": 58500,
+      "storage_band": "ultra-cold (-90C to -60C)",
+      "status": "in_transit",
+      "temp_log": [
+        {
+          "checkpoint": "Puurs dispatch",
+          "recorded_at": "2026-07-18 06:10",
+          "min_c": -78.4,
+          "max_c": -74.9
+        },
+        {
+          "checkpoint": "Dubai transfer",
+          "recorded_at": "2026-07-19 11:35",
+          "min_c": -77.1,
+          "max_c": -72.6
+        },
+        {
+          "checkpoint": "Mumbai customs",
+          "recorded_at": "2026-07-20 19:05",
+          "min_c": -76.8,
+          "max_c": -73.3
+        }
+      ]
+    },
+    "SHP-2025-0127": {
+      "coordinator_id": "COORD-1002",
+      "product": "Prevnar 20 (pneumococcal)",
+      "origin_site": "Singapore (SG)",
+      "destination_city": "Pune",
+      "carrier": "MediFreight",
+      "dispatch_date": "2026-07-17",
+      "eta": "2026-07-22",
+      "planned_transit_hours": 48,
+      "doses": 24000,
+      "storage_band": "refrigerated (2C to 8C)",
+      "status": "delayed",
+      "temp_log": [
+        {
+          "checkpoint": "Singapore dispatch",
+          "recorded_at": "2026-07-17 08:00",
+          "min_c": 3.1,
+          "max_c": 5.2
+        },
+        {
+          "checkpoint": "Chennai transfer",
+          "recorded_at": "2026-07-18 22:40",
+          "min_c": 3.4,
+          "max_c": 6.1
+        },
+        {
+          "checkpoint": "Chennai hold",
+          "recorded_at": "2026-07-20 09:15",
+          "min_c": 3.0,
+          "max_c": 6.4
+        }
+      ]
+    },
+    "SHP-2025-0131": {
+      "coordinator_id": "COORD-1003",
+      "product": "Abrysvo (RSV)",
+      "origin_site": "Mumbai (IN)",
+      "destination_city": "Kochi",
+      "carrier": "GlobalCold Carriers",
+      "dispatch_date": "2026-07-19",
+      "eta": "2026-07-21",
+      "planned_transit_hours": 30,
+      "doses": 12400,
+      "storage_band": "refrigerated (2C to 8C)",
+      "status": "in_transit",
+      "temp_log": [
+        {
+          "checkpoint": "Mumbai dispatch",
+          "recorded_at": "2026-07-19 05:30",
+          "min_c": 2.9,
+          "max_c": 4.8
+        },
+        {
+          "checkpoint": "Bengaluru transfer",
+          "recorded_at": "2026-07-19 21:10",
+          "min_c": 3.2,
+          "max_c": 5.5
+        },
+        {
+          "checkpoint": "Kochi approach",
+          "recorded_at": "2026-07-20 13:45",
+          "min_c": 3.3,
+          "max_c": 5.9
+        }
+      ]
+    },
+    "SHP-2025-0132": {
+      "coordinator_id": "COORD-1003",
+      "product": "Prevnar 20 (pneumococcal)",
+      "origin_site": "Singapore (SG)",
+      "destination_city": "Kochi",
+      "carrier": "MediFreight",
+      "dispatch_date": "2026-07-20",
+      "eta": "2026-07-23",
+      "planned_transit_hours": 52,
+      "doses": 8000,
+      "storage_band": "refrigerated (2C to 8C)",
+      "status": "in_transit",
+      "temp_log": [
+        {
+          "checkpoint": "Singapore dispatch",
+          "recorded_at": "2026-07-20 07:20",
+          "min_c": 3.0,
+          "max_c": 4.9
+        },
+        {
+          "checkpoint": "Colombo transfer",
+          "recorded_at": "2026-07-21 02:05",
+          "min_c": 3.5,
+          "max_c": 5.7
+        },
+        {
+          "checkpoint": "Kochi approach",
+          "recorded_at": "2026-07-21 18:30",
+          "min_c": 3.1,
+          "max_c": 5.4
+        }
+      ]
+    },
+    "SHP-2025-0140": {
+      "coordinator_id": "COORD-1004",
+      "product": "Abrysvo (RSV)",
+      "origin_site": "Mumbai (IN)",
+      "destination_city": "Lucknow",
+      "carrier": "GlobalCold Carriers",
+      "dispatch_date": "2026-07-19",
+      "eta": "2026-07-21",
+      "planned_transit_hours": 36,
+      "doses": 18000,
+      "storage_band": "refrigerated (2C to 8C)",
+      "status": "in_transit",
+      "temp_log": [
+        {
+          "checkpoint": "Mumbai dispatch",
+          "recorded_at": "2026-07-19 04:50",
+          "min_c": 3.0,
+          "max_c": 5.0
+        },
+        {
+          "checkpoint": "Delhi transfer",
+          "recorded_at": "2026-07-19 23:15",
+          "min_c": 3.6,
+          "max_c": 6.3
+        },
+        {
+          "checkpoint": "Lucknow approach",
+          "recorded_at": "2026-07-20 16:40",
+          "min_c": 3.2,
+          "max_c": 7.1
+        }
+      ]
+    },
+    "SHP-2025-0146": {
+      "coordinator_id": "COORD-1005",
+      "product": "Prevnar 20 (pneumococcal)",
+      "origin_site": "Singapore (SG)",
+      "destination_city": "Nagpur",
+      "carrier": "PolarExpress Logistics",
+      "dispatch_date": "2026-07-16",
+      "eta": "2026-07-19",
+      "planned_transit_hours": 54,
+      "doses": 31500,
+      "storage_band": "refrigerated (2C to 8C)",
+      "status": "arrived_pending_inspection",
+      "temp_log": [
+        {
+          "checkpoint": "Singapore dispatch",
+          "recorded_at": "2026-07-16 09:00",
+          "min_c": 3.2,
+          "max_c": 5.1
+        },
+        {
+          "checkpoint": "Hyderabad transfer",
+          "recorded_at": "2026-07-18 03:25",
+          "min_c": 3.8,
+          "max_c": 6.9
+        },
+        {
+          "checkpoint": "Nagpur tarmac hold",
+          "recorded_at": "2026-07-19 14:20",
+          "min_c": 5.4,
+          "max_c": 9.6
+        }
+      ]
+    },
+    "SHP-2025-0098": {
+      "coordinator_id": "COORD-1006",
+      "product": "Comirnaty (mRNA COVID-19)",
+      "origin_site": "Puurs (BE)",
+      "destination_city": "Ahmedabad",
+      "carrier": "PolarExpress Logistics",
+      "dispatch_date": "2025-10-30",
+      "eta": "2025-11-03",
+      "planned_transit_hours": 70,
+      "doses": 40000,
+      "storage_band": "ultra-cold (-90C to -60C)",
+      "status": "delivered_2025",
+      "temp_log": []
+    }
+  },
+  "DEVIATIONS": {
+    "DEV-2026-0042": {
+      "coordinator_id": "COORD-1005",
+      "category": "temperature_excursion",
+      "description": "Logger shows 9.6C during the Nagpur tarmac hold",
+      "status": "in_progress",
+      "created": "2026-07-19",
+      "owner": "L1-ops-desk"
+    }
+  }
+}

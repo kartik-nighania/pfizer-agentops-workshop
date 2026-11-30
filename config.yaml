@@ -1,0 +1,14 @@
+# Workshop constants — no secrets here (keys live in .env, which is git-ignored).
+agent_model: gpt-5.4
+judge_model: gpt-5.4
+# Model endpoint. The Pfizer LLM hub is the default; a plain OpenAI key (sk-...) is detected
+# and sent to api.openai.com instead. An OPENAI_BASE_URL in .env or the environment wins over both.
+llm_hub_base_url: https://llmhub.platforms.pfizer/v1
+openai_direct_base_url: https://api.openai.com/v1
+langfuse_host: https://us.cloud.langfuse.com   # fallback only — LANGFUSE_BASE_URL / LANGFUSE_HOST in .env wins
+trace_name: vaccine-ops-assistant               # name of the root span of every agent request
+dataset_name: vaxops-golden-v1                  # FROZEN gate set — never written after seeding
+candidates_dataset_name: vaxops-golden-candidates   # where production failures are promoted
+experiment_concurrency: 4
+ingestion_wait_s: 25        # Langfuse needs ~15–30s before new data is queryable
+traffic_sessions: 24        # default for generate_fake_traffic (override with --sessions)
