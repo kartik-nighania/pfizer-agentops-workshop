@@ -16,32 +16,32 @@ Everything runs locally in VS Code or Cursor, on macOS or Windows.
 ## Getting started
 
 1. **Clone and open** the repo in VS Code or Cursor.
-2. **Create the environment** (Python 3.11 or newer):
+2. **Run the setup command** from the repo folder, with Python 3.11 or newer:
 
-   macOS / Linux
+   macOS / Linux: `python3 tests/check_setup.py`   ·   Windows: `py tests\check_setup.py`
 
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
-
-   Windows (use **Command Prompt**, not PowerShell — company laptops often block PowerShell scripts)
-
-   ```bat
-   py -m venv .venv
-   .venv\Scripts\activate.bat
-   pip install -r requirements.txt
-   ```
-
-   Stuck in PowerShell? Skip activation: `.venv\Scripts\python -m pip install -r requirements.txt`.
-
-3. **Add your keys**: copy `.env.example` to `.env` and fill it in.
+   It creates the virtual environment (`.venv`), installs the packages, creates `.env` from
+   `.env.example`, then checks everything: Python, the environment and pip, the packages, your
+   keys, one model call, Langfuse, and the local ports the scaling demo uses. Every failed
+   line says what to do. It is safe to run again at any time; `--no-install` only checks.
+3. **Add your keys** in `.env`, then run the setup command again until every line says `OK`.
    - `OPENAI_API_KEY` — your LLM hub key, or a plain OpenAI key (`sk-…`)
    - `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` — from your
      [Langfuse Cloud](https://cloud.langfuse.com) project (Settings → API Keys)
-4. **Check the setup**: `python tests/check_setup.py`
+4. **Activate the environment** in your terminal: `source .venv/bin/activate` (macOS / Linux) or
+   `.venv\Scripts\activate.bat` (Windows — use **Command Prompt**, not PowerShell; company
+   laptops often block PowerShell scripts).
 5. **Open** `workshop/00_setup_and_agent.ipynb`, pick `.venv` as the kernel, run top to bottom.
+
+<details><summary>Doing the setup by hand instead</summary>
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate      # Windows: py -m venv .venv   then   .venv\Scripts\activate.bat
+pip install -r requirements.txt
+```
+
+Then copy `.env.example` to `.env`, fill it in, and run `python tests/check_setup.py`.
+</details>
 
 ### Which model endpoint is used
 
